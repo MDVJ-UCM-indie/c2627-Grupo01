@@ -13,6 +13,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float speed = 5f;
 
     public State state = State.Normal;
+    public bool lazo;
 
     private Rigidbody rb;
     private Vector3 moveDirection;
@@ -20,6 +21,7 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
     }
 
     void Update()
