@@ -43,7 +43,7 @@ public class PlayerController : MonoBehaviour
         {
             if (_throwCoinModifier)
                 _grabber.TryThrowCoin();
-            else if (!_grabber.TryGrab())
+            else if (!_grabber.DropAndGrab())
                 _pushPull.StartPushing();
         }
         else if (context.canceled)

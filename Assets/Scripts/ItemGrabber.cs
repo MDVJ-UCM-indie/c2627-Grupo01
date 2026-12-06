@@ -13,6 +13,9 @@ public class ItemGrabber : MonoBehaviour
     //  FIXME: Yucky hard coupling; think of way to separate motion from last moved direction
     private CharacterMotion _motion;
 
+    //  Properties
+    public bool HasItem => _grabbedItem != null;
+
     //  Methods
     private void Awake()
     {
@@ -30,11 +33,12 @@ public class ItemGrabber : MonoBehaviour
         Gizmos.DrawWireSphere(CalculateGrabPoint(), 0.2f);
     }
 
-    public bool TryGrab()
+    public bool DropAndGrab()
     {
         Collider2D[] results = Physics2D.OverlapPointAll(CalculateGrabPoint());
 
-        DropItem();
+        if (HasItem && !DropItem())
+            return false;
 
         for (int i = 0; i < results.Length; ++i)
         {
@@ -54,27 +58,33 @@ public class ItemGrabber : MonoBehaviour
         return false;
     }
 
-    private void DropItem()
+    private bool DropItem()
     {
-        if (_grabbedItem == null)
-            return;
+        if (!HasItem)
+            return true;
 
-        _grabbedItem.transform.position = (Vector2)Vector2Int.RoundToInt(CalculateGrabPoint());
+        Vector2 point = (Vector2)Vector2Int.RoundToInt(CalculateGrabPoint());
+        Collider2D[] results = Physics2D.OverlapPointAll(point);
+
+        for (int i = 0; i < results.Length; i++)
+            if (results[i].TryGetComponent(out Collider2D collider) && !collider.isTrigger && collider.GetComponent<Item>() == null)
+                return false;
+
+        _grabbedItem.transform.position = point;
         _grabbedItem.transform.SetParent(_grabbedItemPreviousParent);
         _grabbedItem.OnStoppedGrabbing();
 
         _grabbedItemPreviousParent = null;
         _grabbedItem = null;
+
+        return true;
     }
 
     private Vector2 CalculateGrabPoint() => transform.TransformPoint(_motion.Direction);
 
     public void TryThrowCoin()
     {
-        if (_grabbedItem == null || !_grabbedItem.TryGetComponent(out Coin coin))
-            return;
-
-        DropItem();
-        coin.Throw(_motion.Direction);
+        if (HasItem && _grabbedItem.TryGetComponent(out Coin coin) && DropItem())
+            coin.Throw(_motion.Direction);
     }
 }
