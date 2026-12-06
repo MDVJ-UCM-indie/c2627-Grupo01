@@ -9,6 +9,7 @@ public class PlayerController : MonoBehaviour
 
     //  Fields
     private CharacterMotion _motion;
+    private ItemGrabber _grabber;
 
     //  Properties
     public GameObject Character
@@ -18,9 +19,12 @@ public class PlayerController : MonoBehaviour
         {
             _character = value;
             _motion = _character.GetComponent<CharacterMotion>();
+            _grabber = _character.GetComponent<ItemGrabber>();
 
             if (_motion == null)
                 Debug.LogError("Invalid character assigned to PlayerController, character must have a CharacterMotion component attached");
+            if (_grabber == null)
+                Debug.LogError("Invalid character assigned to PlayerController, character must have a ItemGrabber component attached");
         }
     }
 
@@ -34,5 +38,10 @@ public class PlayerController : MonoBehaviour
     {
         if (context.performed) _motion.MoveInput = context.ReadValue<Vector2>();
         else if (context.canceled) _motion.MoveInput = Vector2.zero;
+    }
+    public void OnInteract(CallbackContext context)
+    {
+        if (context.performed)
+            _ = _grabber.TryGrab();
     }
 }

@@ -14,6 +14,7 @@ public class CharacterMotion : MonoBehaviour
 
     //  Properties
     public Vector2 MoveInput { get; set; }
+    public Vector2 Direction { get; private set; }
 
     //  Methods
     private void Awake()
@@ -22,10 +23,15 @@ public class CharacterMotion : MonoBehaviour
     }
     private void FixedUpdate()
     {
+        Vector2 direction = Vector2.ClampMagnitude(MoveInput, 1f);
+
         _rigidbody.linearVelocity = Vector2.MoveTowards(
             _rigidbody.linearVelocity,
-            _maxSpeed * Vector2.ClampMagnitude(MoveInput, 1f),
+            _maxSpeed * direction,
             _maxSpeed / _timeToMaxSpeed * Time.fixedDeltaTime
         );
+
+        if (direction.magnitude >= 0.5f)
+            Direction = direction;
     }
 }
