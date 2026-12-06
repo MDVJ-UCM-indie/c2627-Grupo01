@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class CharacterMotion : MonoBehaviour
@@ -14,6 +15,7 @@ public class CharacterMotion : MonoBehaviour
 
     //  Properties
     public Vector2 MoveInput { get; set; }
+    public bool LockDirection { get; set; }
     public Vector2 Direction { get; private set; }
 
     //  Methods
@@ -25,13 +27,22 @@ public class CharacterMotion : MonoBehaviour
     {
         Vector2 direction = Vector2.ClampMagnitude(MoveInput, 1f);
 
+        if (LockDirection)
+        {
+            if (Direction == Vector2.zero)
+                Direction = direction;
+
+            //  Funny, Vector2 doesn't have Project
+            direction = Vector3.Project(direction, Direction);
+        }
+
         _rigidbody.linearVelocity = Vector2.MoveTowards(
             _rigidbody.linearVelocity,
             _maxSpeed * direction,
             _maxSpeed / _timeToMaxSpeed * Time.fixedDeltaTime
         );
 
-        if (direction.magnitude >= 0.5f)
+        if (direction.sqrMagnitude >= 0.7071f)
             Direction = direction;
     }
 }

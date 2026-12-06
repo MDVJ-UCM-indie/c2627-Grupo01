@@ -10,6 +10,7 @@ public class PlayerController : MonoBehaviour
     //  Fields
     private CharacterMotion _motion;
     private ItemGrabber _grabber;
+    private BoxPushPuller _pushPull;
 
     //  Properties
     public GameObject Character
@@ -18,13 +19,9 @@ public class PlayerController : MonoBehaviour
         set
         {
             _character = value;
-            _motion = _character.GetComponent<CharacterMotion>();
-            _grabber = _character.GetComponent<ItemGrabber>();
-
-            if (_motion == null)
-                Debug.LogError("Invalid character assigned to PlayerController, character must have a CharacterMotion component attached");
-            if (_grabber == null)
-                Debug.LogError("Invalid character assigned to PlayerController, character must have a ItemGrabber component attached");
+            _motion = RequireComponent<CharacterMotion>();
+            _grabber = RequireComponent<ItemGrabber>();
+            _pushPull = RequireComponent<BoxPushPuller>();
         }
     }
 
@@ -42,6 +39,21 @@ public class PlayerController : MonoBehaviour
     public void OnInteract(CallbackContext context)
     {
         if (context.performed)
-            _ = _grabber.TryGrab();
+        {
+            if (!_grabber.TryGrab())
+                _pushPull.StartPushing();
+        }
+        else if (context.canceled)
+            _pushPull.StopPushing();
+    }
+
+    private T RequireComponent<T>() where T : MonoBehaviour
+    {
+        T instance = _character.GetComponent<T>();
+
+        if (instance == null)
+            Debug.LogError($"Invalid character assigned to PlayerController, character must have a {typeof(T).Name} component attached");
+
+        return instance;
     }
 }

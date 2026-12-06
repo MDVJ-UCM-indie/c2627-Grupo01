@@ -5,7 +5,6 @@ public class ItemGrabber : MonoBehaviour
 {
     //  Inspector
     [Header("Settings")]
-    [SerializeField, Min(0f)] private int _grabDistance = 1;
     [SerializeField] private Vector2 _grabbedItemOffset = Vector2.up;
 
     //  Fields
@@ -21,10 +20,14 @@ public class ItemGrabber : MonoBehaviour
     }
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.softRed;
-        Gizmos.DrawWireSphere(CalculateGrabPoint(), 0.2f);
         Gizmos.color = Color.seaGreen;
         Gizmos.DrawWireSphere(transform.TransformPoint(_grabbedItemOffset), 0.2f);
+        
+        if (_motion == null)
+            return;
+
+        Gizmos.color = Color.softRed;
+        Gizmos.DrawWireSphere(CalculateGrabPoint(), 0.2f);
     }
 
     public bool TryGrab()
@@ -60,5 +63,5 @@ public class ItemGrabber : MonoBehaviour
         return false;
     }
 
-    private Vector2 CalculateGrabPoint() => transform.TransformPoint(_grabDistance * _motion.Direction);
+    private Vector2 CalculateGrabPoint() => transform.TransformPoint(_motion.Direction);
 }
