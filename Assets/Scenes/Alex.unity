@@ -278,6 +278,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Character
       objectReference: {fileID: 0}
+    - target: {fileID: 4397118668685272951, guid: 2f27636799bf15a4dbdd45f9d70d092f, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 6060824396366288146, guid: 2f27636799bf15a4dbdd45f9d70d092f, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0.5
@@ -378,6 +382,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6ba0469c133c134ea8360d3a05d4b0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoxPushPuller
+--- !u!1 &946763197 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6068345407844505121, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+  m_PrefabInstance: {fileID: 2012046300}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &947070541 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7219978354379996504, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+  m_PrefabInstance: {fileID: 2012046300}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &970334475
 GameObject:
   m_ObjectHideFlags: 0
@@ -618,6 +632,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: 267ffe06-8ac2-4f4d-a31e-93791c552461
     m_ActionName: 'Character/Grab[/Keyboard/space]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1657093687}
+        m_TargetAssemblyTypeName: PlayerController, Assembly-CSharp
+        m_MethodName: OnThrowCoinModifier
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: d6d60be6-4bba-4f04-8c05-13dac7660e31
+    m_ActionName: 'Character/Throw Coin[/Keyboard/leftShift,/Keyboard/space]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: PC
   m_DefaultActionMap: Character
@@ -770,6 +800,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1938735457}
   m_SourcePrefab: {fileID: 100100000, guid: a5c808986740a674ab13c3dd7156170d, type: 3}
+--- !u!1 &1873396851 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1639620641226101295, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+  m_PrefabInstance: {fileID: 2012046300}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1938735456 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 320469145561454793, guid: a5c808986740a674ab13c3dd7156170d, type: 3}
@@ -798,6 +833,10 @@ PrefabInstance:
     - target: {fileID: 174782964293380555, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
       propertyPath: m_Name
       value: Coin
+      objectReference: {fileID: 0}
+    - target: {fileID: 1639620641226101295, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 3756101246631206252, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
       propertyPath: m_LocalPosition.x
@@ -839,6 +878,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6785970884402211661, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7219978354379996504, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -849,6 +896,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 174782964293380555, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2012046302}
+    - targetCorrespondingSourceObject: {fileID: 174782964293380555, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2012046306}
   m_SourcePrefab: {fileID: 100100000, guid: 8c50de92694bcd84d8aec9cee33ea5f8, type: 3}
 --- !u!1 &2012046301 stripped
 GameObject:
@@ -893,7 +943,23 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
+--- !u!114 &2012046306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2012046301}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8467b43ead9a67e4499aad402a017961, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coin
+  _staticVariant: {fileID: 946763197}
+  _rollHorizontalVariant: {fileID: 1873396851}
+  _rollVerticalVariant: {fileID: 947070541}
+  _speed: 5
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

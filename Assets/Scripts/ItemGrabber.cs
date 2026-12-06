@@ -22,7 +22,7 @@ public class ItemGrabber : MonoBehaviour
     {
         Gizmos.color = Color.seaGreen;
         Gizmos.DrawWireSphere(transform.TransformPoint(_grabbedItemOffset), 0.2f);
-        
+
         if (_motion == null)
             return;
 
@@ -32,18 +32,9 @@ public class ItemGrabber : MonoBehaviour
 
     public bool TryGrab()
     {
-        Vector2 grabPoint = CalculateGrabPoint();
-        Collider2D[] results = Physics2D.OverlapPointAll(grabPoint);
+        Collider2D[] results = Physics2D.OverlapPointAll(CalculateGrabPoint());
 
-        if (_grabbedItem != null)
-        {
-            _grabbedItem.transform.position = (Vector2)Vector2Int.RoundToInt(grabPoint);
-            _grabbedItem.transform.SetParent(_grabbedItemPreviousParent);
-            _grabbedItem.OnStoppedGrabbing();
-
-            _grabbedItemPreviousParent = null;
-            _grabbedItem = null;
-        }
+        DropItem();
 
         for (int i = 0; i < results.Length; ++i)
         {
@@ -63,5 +54,27 @@ public class ItemGrabber : MonoBehaviour
         return false;
     }
 
+    private void DropItem()
+    {
+        if (_grabbedItem == null)
+            return;
+
+        _grabbedItem.transform.position = (Vector2)Vector2Int.RoundToInt(CalculateGrabPoint());
+        _grabbedItem.transform.SetParent(_grabbedItemPreviousParent);
+        _grabbedItem.OnStoppedGrabbing();
+
+        _grabbedItemPreviousParent = null;
+        _grabbedItem = null;
+    }
+
     private Vector2 CalculateGrabPoint() => transform.TransformPoint(_motion.Direction);
+
+    public void TryThrowCoin()
+    {
+        if (_grabbedItem == null || !_grabbedItem.TryGetComponent(out Coin coin))
+            return;
+
+        DropItem();
+        coin.Throw(_motion.Direction);
+    }
 }

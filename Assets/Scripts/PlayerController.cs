@@ -11,6 +11,7 @@ public class PlayerController : MonoBehaviour
     private CharacterMotion _motion;
     private ItemGrabber _grabber;
     private BoxPushPuller _pushPull;
+    private bool _throwCoinModifier;
 
     //  Properties
     public GameObject Character
@@ -40,11 +41,17 @@ public class PlayerController : MonoBehaviour
     {
         if (context.performed)
         {
-            if (!_grabber.TryGrab())
+            if (_throwCoinModifier)
+                _grabber.TryThrowCoin();
+            else if (!_grabber.TryGrab())
                 _pushPull.StartPushing();
         }
         else if (context.canceled)
             _pushPull.StopPushing();
+    }
+    public void OnThrowCoinModifier(CallbackContext context)
+    {
+        _throwCoinModifier = context.ReadValueAsButton();
     }
 
     private T RequireComponent<T>() where T : MonoBehaviour
