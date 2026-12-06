@@ -1,0 +1,31 @@
+using UnityEngine;
+
+public class CharacterMotion : MonoBehaviour
+{
+    //  Inspector
+    [Header("Settings")]
+    [Tooltip("Maximum movement speed in Unity units per second.")]
+    [SerializeField, Min(0f)] private float _maxSpeed = 1;
+    [Tooltip("Time in seconds required to accelerate from zero to the maximum speed or viceversa.")]
+    [SerializeField, Min(0.001f)] private float _timeToMaxSpeed = 1;
+
+    //  Fields
+    private Rigidbody2D _rigidbody;
+
+    //  Properties
+    public Vector2 MoveInput { get; set; }
+
+    //  Methods
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody2D>();
+    }
+    private void FixedUpdate()
+    {
+        _rigidbody.linearVelocity = Vector2.MoveTowards(
+            _rigidbody.linearVelocity,
+            _maxSpeed * Vector2.ClampMagnitude(MoveInput, 1f),
+            _maxSpeed / _timeToMaxSpeed * Time.fixedDeltaTime
+        );
+    }
+}
