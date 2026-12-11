@@ -11,14 +11,15 @@ public class CoinThrow : MonoBehaviour
     [SerializeField] private Transform handPoint;
     [SerializeField] private LineRenderer aimLine;
 
-    [Header("Apuntado")]
+    [Header("Apuntado - UI")]
     [SerializeField] private float aimSpeed = 90f;
     [SerializeField] private float minAngle = -70f;
     [SerializeField] private float maxAngle = 75f;
-    [SerializeField] private float maxDistance = 8f;
+    [SerializeField] private float aimLineDistance = .25f;
     [SerializeField] private float lineWidth = 0.035f;
 
     [Header("Lanzamiento")]
+    [SerializeField] private float maxDistance = .5f;
     [SerializeField] private float throwSpeed = 12f;
     [SerializeField] private float returnSpeed = 15f;
     [SerializeField] private float coinRadius = 0.06f;
@@ -129,6 +130,7 @@ public class CoinThrow : MonoBehaviour
     void Update()
     {
         Keyboard keyboard = Keyboard.current;
+        Mouse mouse = Mouse.current;
 
         if (keyboard == null)
             return;
@@ -164,7 +166,7 @@ public class CoinThrow : MonoBehaviour
 
             case CoinState.Aiming:
 
-                UpdateAiming(keyboard);
+                UpdateAiming(mouse);
 
                 if (keyboard.spaceKey.wasReleasedThisFrame)
                     ThrowCoin();
@@ -211,6 +213,10 @@ public class CoinThrow : MonoBehaviour
     // APUNTADO
     // ========================================
 
+    // El control del apuntado pasa al ratón
+    // Se tiene que ver la linea de apuntado y el jugador se bloquea
+
+
     void StartAiming()
     {
         coinState = CoinState.Aiming;
@@ -245,15 +251,12 @@ public class CoinThrow : MonoBehaviour
             Debug.Log("COIN - Apuntado iniciado.");
     }
 
-    void UpdateAiming(Keyboard keyboard)
+    void UpdateAiming(Mouse mouse)
     {
         float verticalInput = 0f;
 
-        if (keyboard.wKey.isPressed)
-            verticalInput += 1f;
-
-        if (keyboard.sKey.isPressed)
-            verticalInput -= 1f;
+        if (mouse != null)
+            verticalInput = mouse.delta.y.ReadValue();
 
         aimAngle +=
             verticalInput * aimSpeed * Time.deltaTime;
@@ -284,16 +287,16 @@ public class CoinThrow : MonoBehaviour
         Vector3 direction = GetAimDirection();
 
         Vector3 end =
-            origin + direction * maxDistance;
+            origin + direction * aimLineDistance;
 
-        if (FindImpact(
-            origin,
-            direction,
-            maxDistance,
-            out RaycastHit hit))
-        {
-            end = origin + direction * hit.distance;
-        }
+        // if (FindImpact(
+        //     origin,
+        //     direction,
+        //     maxDistance,
+        //     out RaycastHit hit))
+        // {
+        //     end = origin + direction * hit.distance;
+        // }
 
         aimLine.SetPosition(0, origin);
         aimLine.SetPosition(1, end);
