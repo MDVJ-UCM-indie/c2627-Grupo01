@@ -33,6 +33,7 @@ public class CoinThrow : MonoBehaviour
         Back,
         Aiming,
         Flying,
+        Rolling,
         Deposited,
         Returning
     }
@@ -41,6 +42,7 @@ public class CoinThrow : MonoBehaviour
 
     private PlayerController player;
     private Rigidbody playerRb;
+    private Coin coinScript;
     private PressureButton depositedButton;
 
     private bool isSelected = true;
@@ -74,6 +76,11 @@ public class CoinThrow : MonoBehaviour
         }
 
         originalCoinScale = coin.localScale;
+
+        coinScript = coin.GetComponent<Coin>();
+
+        if (coinScript == null)
+            coinScript = coin.gameObject.AddComponent<Coin>();
 
         foreach (Collider col in
                  coin.GetComponentsInChildren<Collider>())
@@ -176,6 +183,11 @@ public class CoinThrow : MonoBehaviour
             case CoinState.Flying:
 
                 MoveCoin();
+                break;
+
+            case CoinState.Rolling:
+
+                RollCoin();
                 break;
 
             case CoinState.Deposited:
@@ -312,13 +324,22 @@ public class CoinThrow : MonoBehaviour
 
         ReleasePlayer();
 
-        coinState = CoinState.Flying;
+        if(aimAngle < 20f)
+        {
+            coinState = CoinState.Rolling;
+        } else if(aimAngle >= 20f)
+        {
+            coinState = CoinState.Flying;
+        }
 
         throwDirection = GetAimDirection();
         travelledDistance = 0f;
 
         coin.SetParent(null, true);
         coin.position = handPoint.position;
+
+        if (coinState == CoinState.Rolling)
+            coinScript.SnapToGround(coinRadius, transform, playerRb);
 
         UpdateCoinVisibility();
 
@@ -380,6 +401,67 @@ public class CoinThrow : MonoBehaviour
         }
     }
 
+    void RollCoin()
+    {
+        float remaining =
+            maxDistance - travelledDistance;
+
+        if (remaining <= 0f)
+        {
+            StartReturn();
+            return;
+        }
+
+        float distance = Mathf.Min(
+            throwSpeed * Time.deltaTime,
+            remaining
+        );
+
+        Vector3 origin = coin.position;
+
+        // Movimiento solo en el plano horizontal.
+        Vector3 rollDirection = new Vector3(
+            throwDirection.x,
+            0f,
+            throwDirection.z
+        ).normalized;
+
+        if (FindImpact(
+            origin,
+            rollDirection,
+            distance,
+            out RaycastHit hit))
+        {
+            coin.position =
+                origin + rollDirection * hit.distance;
+
+            if (debugCoin)
+            {
+                Debug.Log(
+                    "COIN - Impacto (rodando) con: " +
+                    hit.collider.name +
+                    " | Distancia: " +
+                    hit.distance.ToString("F3")
+                );
+            }
+
+            HandleImpact(hit);
+            return;
+        }
+
+        coin.position += rollDirection * distance;
+
+        travelledDistance += distance;
+
+        if (travelledDistance >= maxDistance)
+        {
+            if (debugCoin)
+                Debug.Log("COIN - Distancia maxima (rodando).");
+
+            StartReturn();
+        }
+    }
+
     // ========================================
     // DETECCION DE COLISIONES
     // ========================================
@@ -424,6 +506,12 @@ public class CoinThrow : MonoBehaviour
             // Ignorar la moneda.
             if (col.transform == coin ||
                 col.transform.IsChildOf(coin))
+                continue;
+
+            // Ignorar el suelo sobre el que ya esta
+            // apoyada (rodando), no es un obstaculo.
+            if (col == coinScript.GroundCollider &&
+                coinState == CoinState.Rolling)
                 continue;
 
             if (col.isTrigger)

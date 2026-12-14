@@ -789,11 +789,12 @@ MonoBehaviour:
   aimSpeed: 120
   minAngle: -70
   maxAngle: 90
-  maxDistance: 2
+  aimLineDistance: 0.25
   lineWidth: 0.035
+  maxDistance: 2
   throwSpeed: 8
   returnSpeed: 8
-  coinRadius: 0.2
+  coinRadius: 0.08
   hitLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -1295,6 +1296,7 @@ GameObject:
   - component: {fileID: 549215220}
   - component: {fileID: 549215219}
   - component: {fileID: 549215218}
+  - component: {fileID: 549215222}
   m_Layer: 0
   m_Name: Coin
   m_TagString: Untagged
@@ -1395,6 +1397,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1484233573}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &549215222
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 549215217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b823bb21a79bad54eb3cf42336b8ca1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Coin
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundCheckDistance: 67
+  debugCoin: 1
 --- !u!1001 &550006979
 PrefabInstance:
   m_ObjectHideFlags: 0
