@@ -18,7 +18,7 @@ public class PressureButton : MonoBehaviour
     private readonly HashSet<Collider> occupants =
         new HashSet<Collider>();
 
-    private CoinThrow depositedCoin;
+    private Coin depositedCoin;
 
     void Awake()
     {
@@ -107,7 +107,7 @@ public class PressureButton : MonoBehaviour
     // MONEDA DEPOSITADA
     // ========================================
 
-    public bool TryDepositCoin(CoinThrow coin)
+    public bool TryDepositCoin(Coin coin)
     {
         if (coin == null)
             return false;
@@ -127,7 +127,7 @@ public class PressureButton : MonoBehaviour
         return true;
     }
 
-    public void ReleaseCoin(CoinThrow coin)
+    public void ReleaseCoin(Coin coin)
     {
         if (depositedCoin != coin)
             return;
