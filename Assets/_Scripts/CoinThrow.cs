@@ -12,7 +12,7 @@ public class CoinThrow : MonoBehaviour
 
     [Header("Apuntado - UI")]
     [SerializeField] private float aimSpeed = 90f;
-    [SerializeField] private float minAngle = -70f;
+    [SerializeField] private float minAngle = -90f;
     [SerializeField] private float maxAngle = 75f;
     [SerializeField] private float aimLineDistance = .25f;
     [SerializeField] private float lineWidth = 0.035f;
@@ -45,6 +45,8 @@ public class CoinThrow : MonoBehaviour
 
     private float facing = 1f;
     private float aimAngle;
+
+    private bool pickupArmed;
 
     private Vector3 originalCoinScale;
 
@@ -292,6 +294,7 @@ public class CoinThrow : MonoBehaviour
         ReleasePlayer();
 
         toolState = ToolState.Away;
+        pickupArmed = false;
 
         bool rolling = aimAngle < minThrowAngle;
         Vector3 direction = GetAimDirection();
@@ -315,6 +318,16 @@ public class CoinThrow : MonoBehaviour
     {
         if (!isSelected)
             return;
+
+        if (!pickupArmed)
+        {
+            // Hasta que no te alejas una vez de la moneda, no se puede recoger
+            // (evita recogerla sola justo al lanzarla o posarla).
+            if (!coinScript.IsNearPlayer(transform.position, playerCollider, pickupDistance))
+                pickupArmed = true;
+
+            return;
+        }
 
         if (!coinScript.TryPickUp(transform.position, playerCollider, pickupDistance))
             return;

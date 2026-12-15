@@ -787,17 +787,11 @@ MonoBehaviour:
   handPoint: {fileID: 1551024938}
   aimLine: {fileID: 901244482}
   aimSpeed: 120
-  minAngle: -70
+  minAngle: -90
   maxAngle: 90
   aimLineDistance: 0.25
   lineWidth: 0.035
-  maxDistance: 2
-  throwSpeed: 8
-  returnSpeed: 8
-  coinRadius: 0.08
-  hitLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
+  minThrowAngle: 20
   pickupDistance: 0.15
   debugCoin: 1
 --- !u!114 &331277974
@@ -1413,7 +1407,15 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  groundCheckDistance: 67
+  rollGroundCheckDistance: 0.2
+  rollSpeed: 8
+  maxRollDistance: 2
+  maxAirDistance: 2
+  maxAirTime: 1
+  coinRadius: 0.08
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
   debugCoin: 1
 --- !u!1001 &550006979
 PrefabInstance:

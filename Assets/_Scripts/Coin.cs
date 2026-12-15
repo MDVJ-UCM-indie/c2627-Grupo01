@@ -317,17 +317,22 @@ public class Coin : MonoBehaviour
     // RECOGIDA
     // ========================================
 
-    public bool TryPickUp(Vector3 playerPosition, Collider playerCollider, float pickupDistance)
+    public bool IsNearPlayer(Vector3 playerPosition, Collider playerCollider, float pickupDistance)
     {
-        if (!CanBePickedUp)
-            return false;
-
         bool nearby = Vector3.Distance(playerPosition, transform.position) < pickupDistance;
 
         bool colliding = playerCollider != null &&
             playerCollider.bounds.Intersects(new Bounds(transform.position, Vector3.one * coinRadius * 2f));
 
-        if (!nearby && !colliding)
+        return nearby || colliding;
+    }
+
+    public bool TryPickUp(Vector3 playerPosition, Collider playerCollider, float pickupDistance)
+    {
+        if (!CanBePickedUp)
+            return false;
+
+        if (!IsNearPlayer(playerPosition, playerCollider, pickupDistance))
             return false;
 
         if (depositedButton != null)
