@@ -5,10 +5,10 @@ public class Coin : MonoBehaviour
 {
     [Header("Suelo")]
     [SerializeField] private LayerMask groundLayers = ~0;
-    [SerializeField] private float groundCheckDistance = 2f;
+    [SerializeField] private float rollGroundCheckDistance = 0.2f;
 
     [Header("Rodado")]
-    [SerializeField] private float rollSpeed = 8f;
+    [SerializeField] private float rollSpeed = 8f; // Velocidad maxima de rodado, no fija.
     [SerializeField] private float maxRollDistance = 2f;
 
     [Header("Vuelo (parabolico)")]
@@ -34,6 +34,8 @@ public class Coin : MonoBehaviour
     private Vector3 moveDirection;
     private float travelledDistance;
     private float ownerFacing;
+    private bool wantsRolling;
+    private float currentRollSpeed;
 
     private float launchSpeed;
     private float gravity;
@@ -67,18 +69,10 @@ public class Coin : MonoBehaviour
     public void Launch(Vector3 direction, bool rolling, float facing)
     {
         ownerFacing = facing;
-        CurrentState = rolling ? State.Rolling : State.Flying;
+        wantsRolling = rolling;
 
-        if (rolling)
-        {
-            moveDirection = direction;
-            travelledDistance = 0f;
-            SnapToGround();
-        }
-        else
-        {
-            velocity = direction * launchSpeed;
-        }
+        CurrentState = State.Flying;
+        velocity = direction * launchSpeed;
     }
 
     void Update()
@@ -138,7 +132,7 @@ public class Coin : MonoBehaviour
             return;
         }
 
-        float distance = Mathf.Min(rollSpeed * Time.deltaTime, remaining);
+        float distance = Mathf.Min(currentRollSpeed * Time.deltaTime, remaining);
         Vector3 origin = transform.position;
 
         // Movimiento solo en el plano horizontal.
@@ -151,7 +145,18 @@ public class Coin : MonoBehaviour
             return;
         }
 
-        transform.position += rollDirection * distance;
+        Vector3 nextPosition = origin + rollDirection * distance;
+
+        // Si al avanzar deja de haber suelo debajo, cae en parabolico desde ahi.
+        if (!TryFindGroundBelow(nextPosition, out RaycastHit groundHit))
+        {
+            transform.position = nextPosition;
+            FallFromRolling(rollDirection);
+            return;
+        }
+
+        transform.position = new Vector3(nextPosition.x, groundHit.point.y + coinRadius, nextPosition.z);
+        GroundCollider = groundHit.collider;
         travelledDistance += distance;
 
         if (travelledDistance >= maxRollDistance)
@@ -161,6 +166,16 @@ public class Coin : MonoBehaviour
 
             Land();
         }
+    }
+
+    void FallFromRolling(Vector3 rollDirection)
+    {
+        CurrentState = State.Flying;
+        velocity = rollDirection * currentRollSpeed;
+        GroundCollider = null;
+
+        if (debugCoin)
+            Debug.Log("COIN - Se acaba el suelo rodando, empieza a caer.");
     }
 
     // ========================================
@@ -228,6 +243,7 @@ public class Coin : MonoBehaviour
     void HandleImpact(RaycastHit hit, string logSuffix)
     {
         Collider col = hit.collider;
+        bool wasFlying = CurrentState == State.Flying;
 
         if (debugCoin)
             Debug.Log("COIN - Impacto" + logSuffix + " con: " + col.name + " | Distancia: " + hit.distance.ToString("F3"));
@@ -252,7 +268,41 @@ public class Coin : MonoBehaviour
         if (book != null && col == book.TopTriggerCollider)
             book.BeginFall(ownerFacing);
 
+        // Si veniamos volando, queriamos rodar y el impacto es de suelo
+        // (no una pared), empezar a rodar desde el punto de contacto real.
+        if (wasFlying && wantsRolling && hit.normal.y > 0.5f)
+        {
+            StartRollingFromImpact(hit);
+            return;
+        }
+
         Land();
+    }
+
+    void StartRollingFromImpact(RaycastHit hit)
+    {
+        Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+
+        // Velocidad casi nula: se queda parada en vez de "rodar" sin moverse.
+        if (horizontalVelocity.magnitude < 0.05f)
+        {
+            Land();
+            return;
+        }
+
+        CurrentState = State.Rolling;
+        GroundCollider = hit.collider;
+        travelledDistance = 0f;
+        moveDirection = horizontalVelocity.normalized;
+
+        // Se conserva la velocidad real del impacto (hasta el maximo configurado)
+        // para no saltar de golpe a rollSpeed al tocar el suelo.
+        currentRollSpeed = Mathf.Min(horizontalVelocity.magnitude, rollSpeed);
+
+        transform.position = new Vector3(hit.point.x, hit.point.y + coinRadius, hit.point.z);
+
+        if (debugCoin)
+            Debug.Log("COIN - Contacto con el suelo, empieza a rodar.");
     }
 
     void Land()
@@ -302,10 +352,12 @@ public class Coin : MonoBehaviour
     // SUELO
     // ========================================
 
-    void SnapToGround()
+    bool TryFindGroundBelow(Vector3 position, out RaycastHit result)
     {
-        Vector3 origin = transform.position + Vector3.up * 0.1f;
-        float maxDist = groundCheckDistance + 0.1f;
+        result = default;
+
+        Vector3 origin = position + Vector3.up * 0.1f;
+        float maxDist = rollGroundCheckDistance + 0.1f;
 
         RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, maxDist, groundLayers, QueryTriggerInteraction.Ignore);
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
@@ -320,20 +372,10 @@ public class Coin : MonoBehaviour
             if (ownerBody != null && col.attachedRigidbody == ownerBody)
                 continue;
 
-            ApplyGroundHit(hit);
-            return;
+            result = hit;
+            return true;
         }
 
-        if (debugCoin)
-            Debug.Log("COIN - No se encontro suelo al iniciar el rodado.");
-    }
-
-    void ApplyGroundHit(RaycastHit hit)
-    {
-        transform.position = new Vector3(transform.position.x, hit.point.y + coinRadius, transform.position.z);
-        GroundCollider = hit.collider;
-
-        if (debugCoin)
-            Debug.Log("COIN - Suelo encontrado en: " + hit.collider.name + " | Altura: " + hit.point.y.ToString("F3"));
+        return false;
     }
 }
