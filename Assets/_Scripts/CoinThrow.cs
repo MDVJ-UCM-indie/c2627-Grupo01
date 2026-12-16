@@ -137,15 +137,15 @@ public class CoinThrow : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
 
-        if (keyboard == null)
+        if (keyboard == null || mouse == null)
             return;
 
-        // Diagnosticar cualquier pulsacion de Espacio.
+        // Diagnosticar cualquier pulsacion del click izquierdo.
         if (debugCoin &&
-            keyboard.spaceKey.wasPressedThisFrame)
+            mouse.leftButton.wasPressedThisFrame)
         {
             Debug.Log(
-                "COIN - Espacio detectado. " +
+                "COIN - Click izquierdo detectado. " +
                 "Seleccionada: " + isSelected +
                 " | Estado herramienta: " + toolState +
                 " | Player activo: " + player.enabled +
@@ -164,8 +164,10 @@ public class CoinThrow : MonoBehaviour
 
                 // Sin restricciones por Climbing,
                 // Mantling o la superficie actual.
-                if (keyboard.spaceKey.wasPressedThisFrame)
+                if (mouse.leftButton.wasPressedThisFrame)
                     StartAiming();
+                else if (keyboard.spaceKey.wasPressedThisFrame)
+                    PlaceCoin();
 
                 break;
 
@@ -173,7 +175,7 @@ public class CoinThrow : MonoBehaviour
 
                 UpdateAiming(mouse);
 
-                if (keyboard.spaceKey.wasReleasedThisFrame)
+                if (mouse.leftButton.wasPressedThisFrame)
                     ThrowCoin();
 
                 break;
@@ -308,6 +310,31 @@ public class CoinThrow : MonoBehaviour
 
         if (debugCoin)
             Debug.Log("COIN - Lanzamiento iniciado.");
+    }
+
+    // ========================================
+    // POSADO
+    // ========================================
+
+    void PlaceCoin()
+    {
+        Vector3 feetPosition = new Vector3(
+            transform.position.x,
+            playerCollider.bounds.min.y,
+            transform.position.z
+        );
+
+        coin.SetParent(null, true);
+
+        coinScript.PlaceOnGround(feetPosition);
+
+        toolState = ToolState.Away;
+        pickupArmed = false;
+
+        UpdateCoinVisibility();
+
+        if (debugCoin)
+            Debug.Log("COIN - Moneda posada delante del jugador.");
     }
 
     // ========================================

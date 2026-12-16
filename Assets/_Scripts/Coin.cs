@@ -313,6 +313,25 @@ public class Coin : MonoBehaviour
             Debug.Log("COIN - Moneda detenida.");
     }
 
+    public void PlaceOnGround(Vector3 position)
+    {
+        if (TryFindGroundBelow(position, out RaycastHit groundHit))
+        {
+            transform.position = new Vector3(position.x, groundHit.point.y + coinRadius, position.z);
+            GroundCollider = groundHit.collider;
+        }
+        else
+        {
+            transform.position = position;
+            GroundCollider = null;
+        }
+
+        CurrentState = State.Landed;
+
+        if (debugCoin)
+            Debug.Log("COIN - Moneda posada.");
+    }
+
     // ========================================
     // RECOGIDA
     // ========================================
