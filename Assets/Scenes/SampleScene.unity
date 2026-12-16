@@ -726,7 +726,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1823734c4c9fa5940b3c828d4e28123d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  speed: 3
+  timeToMaxSpeed: 0.2
+  maxSpeed: 5
+  timeToStop: 0.2
   climbSpeed: 2
   maxClimbHeight: 0.8
   climbableLayers:
@@ -789,8 +791,9 @@ MonoBehaviour:
   aimSpeed: 120
   minAngle: -70
   maxAngle: 90
-  maxDistance: 2
+  aimLineDistance: 0.25
   lineWidth: 0.035
+  maxDistance: 2
   throwSpeed: 8
   returnSpeed: 8
   coinRadius: 0.2

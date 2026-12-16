@@ -13,7 +13,9 @@ public enum State
 public class PlayerController : MonoBehaviour
 {
     [Header("Movimiento")]
-    [SerializeField] private float speed = 5f;
+    [SerializeField] private float timeToMaxSpeed = 0.2f;
+    [SerializeField] private float maxSpeed = 5f;
+    [SerializeField] private float timeToStop = 0.2f;
 
     [Header("Escalada")]
     [SerializeField] private float climbSpeed = 3f;
@@ -39,6 +41,7 @@ public class PlayerController : MonoBehaviour
     private Rigidbody rb;
 
     private float input;
+    private float currentSpeed;
     private float climbDirection;
 
     private bool canClimb = true;
@@ -54,7 +57,7 @@ public class PlayerController : MonoBehaviour
     private float mantleTimer;
     private float mantleTimeLimit;
 
-    // Escalones pequeños
+    // Escalones pequeï¿½os
     private bool isStepping;
     private float stepTargetY;
     private float stepTargetZ;
@@ -75,7 +78,7 @@ public class PlayerController : MonoBehaviour
         if (playerCollider == null)
         {
             Debug.LogError(
-                "No se encontró el Collider del jugador."
+                "No se encontrï¿½ el Collider del jugador."
             );
 
             enabled = false;
@@ -128,17 +131,17 @@ public class PlayerController : MonoBehaviour
         }
 
         // Recuperar escalada al soltar
-        // la dirección estando en el suelo.
+        // la direcciï¿½n estando en el suelo.
         if (input == 0f && IsGrounded())
         {
             canClimb = true;
         }
 
-        // Primero comprobar escalones pequeños.
+        // Primero comprobar escalones pequeï¿½os.
         if (TryStartSmallStep())
             return;
 
-        // Después comprobar paredes escalables.
+        // Despuï¿½s comprobar paredes escalables.
         if (canClimb && FindWall(out RaycastHit hit))
         {
             StartClimbing(hit);
@@ -159,7 +162,7 @@ public class PlayerController : MonoBehaviour
         if (!canClimb && FindWall(out _))
             horizontal = 0f;
 
-        // Seguir las pendientes.
+        // Seguir las pendientes. 
         if (horizontal != 0f &&
             GetGround(out RaycastHit ground))
         {
@@ -178,21 +181,30 @@ public class PlayerController : MonoBehaviour
                     ).normalized;
 
                 rb.linearVelocity =
-                    direction * speed;
+                    direction * maxSpeed;
 
                 return;
             }
         }
-
+        
+        // Acelerar o frenar hacia la velocidad objetivo
+        float target = horizontal * maxSpeed;
+        float time = horizontal != 0f ? timeToMaxSpeed : timeToStop;
+        float step = time > 0f
+            ? (maxSpeed / time) * Time.fixedDeltaTime
+            : float.MaxValue; // tiempo 0 = instantÃ¡neo
+        
+        currentSpeed = Mathf.MoveTowards(currentSpeed, target, step);
+        
         rb.linearVelocity = new Vector3(
             0f,
             rb.linearVelocity.y,
-            horizontal * speed
+            currentSpeed
         );
     }
 
     // ========================================
-    // DETECTAR ESCALONES PEQUEÑOS
+    // DETECTAR ESCALONES PEQUEï¿½OS
     // ========================================
 
     bool TryStartSmallStep()
@@ -204,7 +216,7 @@ public class PlayerController : MonoBehaviour
             return false;
 
         // No activar Step Up cuando
-        // ya está caminando por una pendiente.
+        // ya estï¿½ caminando por una pendiente.
         if (Vector3.Angle(
             ground.normal,
             Vector3.up
@@ -221,7 +233,7 @@ public class PlayerController : MonoBehaviour
         float distance =
             bounds.extents.z + detectionDistance;
 
-        // Detectar un obstáculo cerca de los pies.
+        // Detectar un obstï¿½culo cerca de los pies.
         Vector3 lowOrigin = new Vector3(
             bounds.center.x,
             bounds.min.y + 0.05f,
@@ -317,7 +329,7 @@ public class PlayerController : MonoBehaviour
             rb.position.y + height + 0.02f;
 
         // Avance necesario para quedar
-        // sobre la parte superior del escalón.
+        // sobre la parte superior del escalï¿½n.
         float forwardDistance =
             obstacleDistance +
             playerCollider.bounds.extents.z +
@@ -332,7 +344,7 @@ public class PlayerController : MonoBehaviour
         // Tiempo de seguridad.
         stepTimeLimit =
             height / Mathf.Max(stepUpSpeed, 0.01f) +
-            forwardDistance / Mathf.Max(speed, 0.01f) +
+            forwardDistance / Mathf.Max(maxSpeed, 0.01f) +
             1f;
 
         rb.useGravity = false;
@@ -348,7 +360,7 @@ public class PlayerController : MonoBehaviour
         stepTimer += Time.fixedDeltaTime;
 
         // Cancelar si deja de mantener
-        // la dirección original.
+        // la direcciï¿½n original.
         if (input != stepDirection ||
             stepTimer >= stepTimeLimit)
         {
@@ -376,7 +388,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // FASE 2: avanzar sobre el escalón.
+        // FASE 2: avanzar sobre el escalï¿½n.
         float remainingZ =
             (stepTargetZ - rb.position.z) *
             stepDirection;
@@ -384,7 +396,7 @@ public class PlayerController : MonoBehaviour
         if (remainingZ > 0.01f)
         {
             float horizontalSpeed = Mathf.Min(
-                speed,
+                maxSpeed,
                 remainingZ / Time.fixedDeltaTime
             );
 
@@ -397,7 +409,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Escalón superado.
+        // Escalï¿½n superado.
         StopSmallStep();
     }
 
@@ -478,7 +490,7 @@ public class PlayerController : MonoBehaviour
             feetOffset + ledgeClearance;
 
         // Los libros especiales pueden alcanzar
-        // su trigger aunque sean más altos.
+        // su trigger aunque sean mï¿½s altos.
         if (currentBook != null)
         {
             maxClimbY = Mathf.Max(
