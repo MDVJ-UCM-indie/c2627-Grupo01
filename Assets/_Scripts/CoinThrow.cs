@@ -253,6 +253,13 @@ public class CoinThrow : MonoBehaviour
         aimAngle +=
             verticalInput * aimSpeed * Time.deltaTime;
 
+        if (aimAngle > maxAngle)
+        {
+            aimAngle = maxAngle - (aimAngle - maxAngle);
+            facing *= -1f;
+            player.UpdateVisualRotation(facing);
+        }
+
         aimAngle = Mathf.Clamp(
             aimAngle,
             minAngle,
