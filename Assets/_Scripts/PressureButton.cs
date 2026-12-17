@@ -21,9 +21,6 @@ public class PressureButton : MonoBehaviour
 
     private Coin depositedCoin;
 
-    private Vector3 hinge;
-    private float anguloActual;
-
     void Awake()
     {
         activationTrigger = GetComponent<Collider>();
@@ -42,9 +39,6 @@ public class PressureButton : MonoBehaviour
         activationTrigger.isTrigger = true;
 
         pullableLayers = LayerMask.GetMask("Pullable");
-        
-        if (door != null)
-            hinge = door.transform.TransformPoint(new Vector3(-0.5f, 0f, 0f));
     }
 
     void Start()
@@ -152,24 +146,18 @@ public class PressureButton : MonoBehaviour
             occupants.Count > 0 ||
             depositedCoin != null;
 
-        // Rotacion de la puerta
-        // if (door != null)
-        // {
-        //     float objetivo;
-        //     if (!pushToClose)
-        //     {
-        //         objetivo = !IsPressed ? -90f : 0f;
-        //     }
-        //     else
-        //     {
-        //         objetivo = IsPressed ? -90f : 0f;
-        //     }
-        //     
-        //     float nuevo = Mathf.MoveTowards(anguloActual, objetivo, 250f * Time.deltaTime);
-        //
-        //     door.transform.RotateAround(hinge, Vector3.up, nuevo - anguloActual);
-        //     
-        // }
+        // Activación de la puerta
+        if (door != null)
+        {
+            if (!pushToClose)
+            {
+                door.SetActive(!IsPressed);
+            }
+            else
+            {
+                door.SetActive(IsPressed);
+            }
+        }
     }
 
     void FixedUpdate()
@@ -184,17 +172,5 @@ public class PressureButton : MonoBehaviour
 
         if (changed)
             RefreshButton();
-    }
-    
-    void Update()
-    {
-        if (door == null) return;
-
-        bool abrir = IsPressed != pushToClose;
-        float objetivo = abrir ? -90f : 0f;
-        float nuevo = Mathf.MoveTowards(anguloActual, objetivo, 250f * Time.deltaTime);
-
-        door.transform.RotateAround(hinge, Vector3.up, nuevo - anguloActual);
-        anguloActual = nuevo;
     }
 }
