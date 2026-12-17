@@ -7,23 +7,26 @@ public class PressureButton : MonoBehaviour
 {
     [Header("Referencias")]
     [SerializeField] private GameObject door;
-    [SerializeField] private Collider activationTrigger;
 
-    [Header("Deteccion")]
-    [SerializeField] private LayerMask pullableLayers;
+    [Header("Modo")]
+    [SerializeField] private bool pushToClose = false;
 
     public bool IsPressed { get; private set; }
     public Collider ActivationCollider => activationTrigger;
 
+    private Collider activationTrigger;
+    private LayerMask pullableLayers;
     private readonly HashSet<Collider> occupants =
         new HashSet<Collider>();
 
     private Coin depositedCoin;
 
+    private Vector3 hinge;
+    private float anguloActual;
+
     void Awake()
     {
-        if (activationTrigger == null)
-            activationTrigger = GetComponent<Collider>();
+        activationTrigger = GetComponent<Collider>();
 
         if (activationTrigger == null)
         {
@@ -38,8 +41,10 @@ public class PressureButton : MonoBehaviour
 
         activationTrigger.isTrigger = true;
 
-        if (pullableLayers.value == 0)
-            pullableLayers = LayerMask.GetMask("Pullable");
+        pullableLayers = LayerMask.GetMask("Pullable");
+        
+        if (door != null)
+            hinge = door.transform.TransformPoint(new Vector3(-0.5f, 0f, 0f));
     }
 
     void Start()
@@ -147,10 +152,24 @@ public class PressureButton : MonoBehaviour
             occupants.Count > 0 ||
             depositedCoin != null;
 
-        // Sin presion: puerta activa.
-        // Con presion: puerta desactivada.
-        if (door != null)
-            door.SetActive(!IsPressed);
+        // Rotacion de la puerta
+        // if (door != null)
+        // {
+        //     float objetivo;
+        //     if (!pushToClose)
+        //     {
+        //         objetivo = !IsPressed ? -90f : 0f;
+        //     }
+        //     else
+        //     {
+        //         objetivo = IsPressed ? -90f : 0f;
+        //     }
+        //     
+        //     float nuevo = Mathf.MoveTowards(anguloActual, objetivo, 250f * Time.deltaTime);
+        //
+        //     door.transform.RotateAround(hinge, Vector3.up, nuevo - anguloActual);
+        //     
+        // }
     }
 
     void FixedUpdate()
@@ -165,5 +184,17 @@ public class PressureButton : MonoBehaviour
 
         if (changed)
             RefreshButton();
+    }
+    
+    void Update()
+    {
+        if (door == null) return;
+
+        bool abrir = IsPressed != pushToClose;
+        float objetivo = abrir ? -90f : 0f;
+        float nuevo = Mathf.MoveTowards(anguloActual, objetivo, 250f * Time.deltaTime);
+
+        door.transform.RotateAround(hinge, Vector3.up, nuevo - anguloActual);
+        anguloActual = nuevo;
     }
 }
