@@ -17,7 +17,7 @@ public class CoinThrow : MonoBehaviour
     [SerializeField] private float lineWidth = 0.035f;
 
     [Header("Lanzamiento")]
-    [SerializeField] private float minThrowAngle = 20f;
+    [SerializeField] private float parableAngle = 20f;
 
     [Header("Recogida")]
     [SerializeField] private float pickupDistance = .15f;
@@ -76,7 +76,7 @@ public class CoinThrow : MonoBehaviour
         if (coinScript == null)
             coinScript = coin.gameObject.AddComponent<Coin>();
 
-        coinScript.Init(transform, playerRb, minThrowAngle);
+        coinScript.Init(transform, playerRb);
 
         foreach (Collider col in
                  coin.GetComponentsInChildren<Collider>())
@@ -321,13 +321,13 @@ public class CoinThrow : MonoBehaviour
 
         toolState = ToolState.Away;
 
-        bool rolling = aimAngle < minThrowAngle;
         Vector3 direction = GetAimDirection();
+        bool isParable = aimAngle > parableAngle;
 
         coin.SetParent(null, true);
         coin.position = handPoint.position;
 
-        coinScript.Launch(direction, rolling, facing);
+        coinScript.Launch(direction, facing, isParable);
 
         UpdateCoinVisibility();
 
