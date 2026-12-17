@@ -18,8 +18,10 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float timeToStop = 0.2f;
 
     [Header("Escalada")]
-    [SerializeField] private float climbSpeed = 3f;
-    [SerializeField] private float maxClimbHeight = 5f;
+    [SerializeField] private float climbSpeedNoCoin = 3f;
+    [SerializeField] private float climbSpeedCoin = 2f;
+    [SerializeField] private float climbHeightNoCoin = 5f;
+    [SerializeField] private float climbHeightCoin = 3f;
     [SerializeField] private LayerMask climbableLayers;
     [SerializeField] private float detectionDistance = 0.2f;
     [SerializeField] private Collider playerCollider;
@@ -39,8 +41,10 @@ public class PlayerController : MonoBehaviour
     public bool lazo;
 
     private Rigidbody rb;
+    private CoinThrow coinThrow;
 
     private float input;
+    private bool upInput;
     private float currentSpeed;
     private float climbDirection;
 
@@ -68,9 +72,16 @@ public class PlayerController : MonoBehaviour
     // Libros especiales
     private Movable_Book currentBook;
 
+    //  Properties
+    private bool HasCoin() => coinThrow != null && coinThrow.HasCoin;
+    private float GetClimbSpeed() => HasCoin() ? climbSpeedCoin : climbSpeedNoCoin;
+    private float GetMaxClimbHeight() => HasCoin() ? climbHeightCoin : climbHeightNoCoin;
+    private bool IsHoldingClimbInput() => input == climbDirection || upInput;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        coinThrow = GetComponent<CoinThrow>();
 
         if (playerCollider == null)
             playerCollider = GetComponentInChildren<Collider>();
@@ -96,6 +107,7 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         input = 0f;
+        upInput = false;
 
         if (Keyboard.current == null)
             return;
@@ -105,6 +117,9 @@ public class PlayerController : MonoBehaviour
 
         if (Keyboard.current.dKey.isPressed)
             input += 1f;
+
+        if (Keyboard.current.wKey.isPressed)
+            upInput = true;
     }
 
     void FixedUpdate()
@@ -186,16 +201,16 @@ public class PlayerController : MonoBehaviour
                 return;
             }
         }
-        
+
         // Acelerar o frenar hacia la velocidad objetivo
         float target = horizontal * maxSpeed;
         float time = horizontal != 0f ? timeToMaxSpeed : timeToStop;
         float step = time > 0f
             ? (maxSpeed / time) * Time.fixedDeltaTime
             : float.MaxValue; // tiempo 0 = instantáneo
-        
+
         currentSpeed = Mathf.MoveTowards(currentSpeed, target, step);
-        
+
         rb.linearVelocity = new Vector3(
             0f,
             rb.linearVelocity.y,
@@ -464,6 +479,7 @@ public class PlayerController : MonoBehaviour
     void StartClimbing(RaycastHit hit)
     {
         state = State.Climbing;
+        currentSpeed = 0f;
         canClimb = false;
 
         climbDirection = input;
@@ -480,7 +496,7 @@ public class PlayerController : MonoBehaviour
         float startY = rb.position.y;
 
         maxClimbY =
-            startY + Mathf.Max(0.01f, maxClimbHeight);
+            startY + Mathf.Max(0.01f, GetMaxClimbHeight());
 
         float feetOffset =
             rb.position.y - playerCollider.bounds.min.y;
@@ -515,7 +531,7 @@ public class PlayerController : MonoBehaviour
 
         climbTimeLimit =
             climbDistance /
-            Mathf.Max(climbSpeed, 0.01f) + 0.75f;
+            Mathf.Max(GetClimbSpeed(), 0.01f) + 0.75f;
 
         rb.useGravity = false;
         rb.linearVelocity = Vector3.zero;
@@ -527,49 +543,53 @@ public class PlayerController : MonoBehaviour
 
     void Climb()
     {
-        climbTimer += Time.fixedDeltaTime;
-
-        if (input != climbDirection ||
-            climbTimer >= climbTimeLimit)
+        if (input == -climbDirection)
         {
             StopClimbing();
             return;
         }
 
-        float destinationY =
-            Mathf.Min(topY, maxClimbY);
-
-        if (rb.position.y >= destinationY - 0.01f)
+        if (IsHoldingClimbInput())
         {
-            if (currentBook != null)
+            float destinationY = Mathf.Min(topY, maxClimbY);
+
+            if (rb.position.y >= destinationY - 0.01f)
             {
-                StopClimbing();
-            }
-            else if (topY <= maxClimbY)
-            {
-                StartMantle();
-            }
-            else
-            {
-                StopClimbing();
+                if (currentBook != null)
+                {
+                    StopClimbing();
+                }
+                else if (topY <= maxClimbY)
+                {
+                    StartMantle();
+                }
+                else
+                {
+                    // Reached max climb height on a tall wall: hold position instead of falling.
+                    rb.linearVelocity = Vector3.zero;
+                }
+
+                return;
             }
 
+            float remaining = destinationY - rb.position.y;
+            float verticalSpeed = Mathf.Min(
+                GetClimbSpeed(),
+                remaining / Time.fixedDeltaTime
+            );
+
+            rb.linearVelocity = new Vector3(0f, Mathf.Max(0f, verticalSpeed), 0f);
             return;
         }
 
-        float remaining =
-            destinationY - rb.position.y;
+        // Not holding climb input: descend slowly until grounded.
+        if (IsGrounded())
+        {
+            StopClimbing();
+            return;
+        }
 
-        float verticalSpeed = Mathf.Min(
-            climbSpeed,
-            remaining / Time.fixedDeltaTime
-        );
-
-        rb.linearVelocity = new Vector3(
-            0f,
-            Mathf.Max(0f, verticalSpeed),
-            0f
-        );
+        rb.linearVelocity = new Vector3(0f, -GetClimbSpeed(), 0f);
     }
 
     // ========================================
@@ -653,6 +673,7 @@ public class PlayerController : MonoBehaviour
     void StopClimbing()
     {
         state = State.Normal;
+        currentSpeed = 0f;
 
         rb.useGravity = true;
         rb.linearVelocity = Vector3.zero;

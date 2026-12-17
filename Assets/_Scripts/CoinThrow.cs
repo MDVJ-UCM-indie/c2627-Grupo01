@@ -50,8 +50,8 @@ public class CoinThrow : MonoBehaviour
 
     private Vector3 originalCoinScale;
 
-    public bool IsDeposited =>
-        coinScript != null && coinScript.CurrentState == Coin.State.Deposited;
+    public bool IsDeposited => coinScript != null && coinScript.CurrentState == Coin.State.Deposited;
+    public bool HasCoin => toolState != ToolState.Away;
 
     void Awake()
     {
@@ -152,6 +152,10 @@ public class CoinThrow : MonoBehaviour
                 " | Estado player: " + player.state
             );
         }
+
+        //  Disallow coin usage while climbing or mantling
+        if (player.state != State.Normal)
+            return;
 
         switch (toolState)
         {
