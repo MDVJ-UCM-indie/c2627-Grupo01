@@ -63,13 +63,17 @@ public class Coin : MonoBehaviour
     // LANZAMIENTO Y MOVIMIENTO
     // ========================================
 
-    public void Launch(Vector3 direction, float facing, bool isParabola)
+    public void Launch(Vector3 direction, float facing, bool isParabola, float elevationAngle, float verticalBoostMinAngle)
     {
         ownerFacing = facing;
         wasParabola = isParabola;
 
         CurrentState = State.Flying;
         velocity = direction * launchSpeed;
+
+        // Solo si el angulo de tiro supera el umbral (cerca de vertical) se triplica la altura.
+        if (Mathf.Abs(elevationAngle) >= verticalBoostMinAngle)
+            velocity.y *= 1.7320508f; // sqrt(3): altura x3.
     }
 
     void Update()

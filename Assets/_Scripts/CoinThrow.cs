@@ -18,6 +18,7 @@ public class CoinThrow : MonoBehaviour
 
     [Header("Lanzamiento")]
     [SerializeField] private float parableAngle = 20f;
+    [SerializeField] private float verticalBoostMinAngle = 80f;
 
     [Header("Recogida")]
     [SerializeField] private float pickupDistance = .15f;
@@ -327,7 +328,7 @@ public class CoinThrow : MonoBehaviour
         coin.SetParent(null, true);
         coin.position = handPoint.position;
 
-        coinScript.Launch(direction, facing, isParable);
+        coinScript.Launch(direction, facing, isParable, aimAngle, verticalBoostMinAngle);
 
         UpdateCoinVisibility();
 
