@@ -26,7 +26,6 @@ public class Coin : MonoBehaviour
 
     public State CurrentState { get; private set; } = State.Landed;
     public Collider GroundCollider { get; private set; }
-    public bool CanBePickedUp => CurrentState == State.Landed || CurrentState == State.Deposited;
 
     private Transform ownerTransform;
     private Rigidbody ownerBody;
@@ -348,9 +347,6 @@ public class Coin : MonoBehaviour
 
     public bool TryPickUp(Vector3 playerPosition, Collider playerCollider, float pickupDistance)
     {
-        if (!CanBePickedUp)
-            return false;
-
         if (!IsNearPlayer(playerPosition, playerCollider, pickupDistance))
             return false;
 
@@ -359,6 +355,10 @@ public class Coin : MonoBehaviour
             depositedButton.ReleaseCoin(this);
             depositedButton = null;
         }
+
+        // Detener cualquier movimiento (vuelo o rodado) al recogerla.
+        CurrentState = State.Landed;
+        velocity = Vector3.zero;
 
         return true;
     }
