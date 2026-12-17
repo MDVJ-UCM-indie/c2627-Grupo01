@@ -45,6 +45,7 @@ public class CoinThrow : MonoBehaviour
 
     private float facing = 1f;
     private float aimAngle;
+    private float baseFacing;
 
     private bool pickupArmed;
 
@@ -213,6 +214,7 @@ public class CoinThrow : MonoBehaviour
     {
         toolState = ToolState.Aiming;
         aimAngle = 0f;
+        baseFacing = facing;
 
         // Detener temporalmente al jugador.
         player.enabled = false;
@@ -253,18 +255,20 @@ public class CoinThrow : MonoBehaviour
         aimAngle +=
             verticalInput * aimSpeed * Time.deltaTime;
 
-        if (aimAngle > maxAngle)
-        {
-            aimAngle = maxAngle - (aimAngle - maxAngle);
-            facing *= -1f;
-            player.UpdateVisualRotation(facing);
-        }
-
         aimAngle = Mathf.Clamp(
             aimAngle,
             minAngle,
-            maxAngle
+            180f - minAngle
         );
+
+        float newFacing =
+            aimAngle > 90f ? -baseFacing : baseFacing;
+
+        if (newFacing != facing)
+        {
+            facing = newFacing;
+            player.UpdateVisualRotation(facing);
+        }
 
         DrawAimLine();
     }
@@ -276,7 +280,7 @@ public class CoinThrow : MonoBehaviour
         return new Vector3(
             0f,
             Mathf.Sin(radians),
-            facing * Mathf.Cos(radians)
+            baseFacing * Mathf.Cos(radians)
         ).normalized;
     }
 
@@ -305,7 +309,10 @@ public class CoinThrow : MonoBehaviour
         toolState = ToolState.Away;
         pickupArmed = false;
 
-        bool rolling = aimAngle < minThrowAngle;
+        // Ángulo relativo al lado actual (antes o después de pasar por la vertical), para comparar con minThrowAngle.
+        float localAngle = aimAngle <= 90f ? aimAngle : 180f - aimAngle;
+
+        bool rolling = localAngle < minThrowAngle;
         Vector3 direction = GetAimDirection();
 
         coin.SetParent(null, true);
