@@ -8,7 +8,6 @@ public class Coin : MonoBehaviour
     [SerializeField] private float rollGroundCheckDistance = 0.2f;
 
     [Header("Rodado")]
-    [SerializeField] private float rollSpeed = 8f; // Velocidad maxima de rodado, no fija.
     [SerializeField] private float maxRollDistance = 2f;
 
     [Header("Vuelo (parabolico)")]
@@ -26,7 +25,6 @@ public class Coin : MonoBehaviour
 
     public State CurrentState { get; private set; } = State.Landed;
     public Collider GroundCollider { get; private set; }
-    public bool CanBePickedUp => CurrentState == State.Landed || CurrentState == State.Deposited;
 
     private Transform ownerTransform;
     private Rigidbody ownerBody;
@@ -34,7 +32,8 @@ public class Coin : MonoBehaviour
     private Vector3 moveDirection;
     private float travelledDistance;
     private float ownerFacing;
-    private bool wantsRolling;
+    private bool wasParabola;
+    private float rollSpeed;
     private float currentRollSpeed;
 
     private float launchSpeed;
@@ -47,32 +46,34 @@ public class Coin : MonoBehaviour
     // INICIALIZACION
     // ========================================
 
-    public void Init(Transform owner, Rigidbody ownerRigidbody, float minThrowAngle)
+    public void Init(Transform owner, Rigidbody ownerRigidbody)
     {
         ownerTransform = owner;
         ownerBody = ownerRigidbody;
 
-        // v0 y g se calculan para que, al angulo minimo de vuelo,
-        // el tiro alcance justo maxAirDistance en maxAirTime.
-        float angleRad = minThrowAngle * Mathf.Deg2Rad;
-        float cos = Mathf.Max(0.0001f, Mathf.Cos(angleRad));
         float time = Mathf.Max(0.0001f, maxAirTime);
 
-        launchSpeed = maxAirDistance / (cos * time);
-        gravity = (2f * maxAirDistance * Mathf.Tan(angleRad)) / (time * time);
+        launchSpeed = 2f * maxAirDistance / time;
+        gravity = 4f * maxAirDistance / (time * time);
+
+        rollSpeed = maxAirDistance / time;
     }
 
     // ========================================
     // LANZAMIENTO Y MOVIMIENTO
     // ========================================
 
-    public void Launch(Vector3 direction, bool rolling, float facing)
+    public void Launch(Vector3 direction, float facing, bool isParabola, float elevationAngle, float verticalBoostMinAngle)
     {
         ownerFacing = facing;
-        wantsRolling = rolling;
+        wasParabola = isParabola;
 
         CurrentState = State.Flying;
         velocity = direction * launchSpeed;
+
+        // Solo si el angulo de tiro supera el umbral (cerca de vertical) se triplica la altura.
+        if (Mathf.Abs(elevationAngle) >= verticalBoostMinAngle)
+            velocity.y *= 1.7320508f; // sqrt(3): altura x3.
     }
 
     void Update()
@@ -113,8 +114,7 @@ public class Coin : MonoBehaviour
                 return;
             }
 
-            // Pared u obstaculo lateral: seguir cayendo en vertical,
-            // pegada al objeto con el que ha chocado.
+            // Pared u obstaculo lateral: seguir cayendo en vertical, pegada al objeto con el que ha chocado.
             velocity = new Vector3(0f, velocity.y, 0f);
             return;
         }
@@ -268,9 +268,8 @@ public class Coin : MonoBehaviour
         if (book != null && col == book.TopTriggerCollider)
             book.BeginFall(ownerFacing);
 
-        // Si veniamos volando, queriamos rodar y el impacto es de suelo
-        // (no una pared), empezar a rodar desde el punto de contacto real.
-        if (wasFlying && wantsRolling && hit.normal.y > 0.5f)
+        // Si veniamos volando y el impacto es de suelo (no una pared), se queda rodando lentamente desde el punto de contacto real.
+        if (wasFlying && hit.normal.y > 0.5f)
         {
             StartRollingFromImpact(hit);
             return;
@@ -283,21 +282,15 @@ public class Coin : MonoBehaviour
     {
         Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
 
-        // Velocidad casi nula: se queda parada en vez de "rodar" sin moverse.
-        if (horizontalVelocity.magnitude < 0.05f)
-        {
-            Land();
-            return;
-        }
+        // Si cae casi en vertical, usar el lado del lanzador como direccion.
+        moveDirection = horizontalVelocity.sqrMagnitude > 0.0001f ? horizontalVelocity.normalized : new Vector3(0f, 0f, ownerFacing);
 
         CurrentState = State.Rolling;
         GroundCollider = hit.collider;
         travelledDistance = 0f;
-        moveDirection = horizontalVelocity.normalized;
 
-        // Se conserva la velocidad real del impacto (hasta el maximo configurado)
-        // para no saltar de golpe a rollSpeed al tocar el suelo.
-        currentRollSpeed = Mathf.Min(horizontalVelocity.magnitude, rollSpeed);
+        // Cambiar rollspeed cuando cae la moneda
+        currentRollSpeed = wasParabola ? horizontalVelocity.magnitude : rollSpeed;
 
         transform.position = new Vector3(hit.point.x, hit.point.y + coinRadius, hit.point.z);
 
@@ -348,9 +341,6 @@ public class Coin : MonoBehaviour
 
     public bool TryPickUp(Vector3 playerPosition, Collider playerCollider, float pickupDistance)
     {
-        if (!CanBePickedUp)
-            return false;
-
         if (!IsNearPlayer(playerPosition, playerCollider, pickupDistance))
             return false;
 
@@ -359,6 +349,10 @@ public class Coin : MonoBehaviour
             depositedButton.ReleaseCoin(this);
             depositedButton = null;
         }
+
+        // Detener cualquier movimiento (vuelo o rodado) al recogerla.
+        CurrentState = State.Landed;
+        velocity = Vector3.zero;
 
         return true;
     }

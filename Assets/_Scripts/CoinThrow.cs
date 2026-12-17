@@ -11,14 +11,14 @@ public class CoinThrow : MonoBehaviour
     [SerializeField] private LineRenderer aimLine;
 
     [Header("Apuntado - UI")]
-    [SerializeField] private float aimSpeed = 90f;
     [SerializeField] private float minAngle = -90f;
     [SerializeField] private float maxAngle = 75f;
     [SerializeField] private float aimLineDistance = .25f;
     [SerializeField] private float lineWidth = 0.035f;
 
     [Header("Lanzamiento")]
-    [SerializeField] private float minThrowAngle = 20f;
+    [SerializeField] private float parableAngle = 20f;
+    [SerializeField] private float verticalBoostMinAngle = 80f;
 
     [Header("Recogida")]
     [SerializeField] private float pickupDistance = .15f;
@@ -45,8 +45,7 @@ public class CoinThrow : MonoBehaviour
 
     private float facing = 1f;
     private float aimAngle;
-
-    private bool pickupArmed;
+    private float baseFacing;
 
     private Vector3 originalCoinScale;
 
@@ -78,7 +77,7 @@ public class CoinThrow : MonoBehaviour
         if (coinScript == null)
             coinScript = coin.gameObject.AddComponent<Coin>();
 
-        coinScript.Init(transform, playerRb, minThrowAngle);
+        coinScript.Init(transform, playerRb);
 
         foreach (Collider col in
                  coin.GetComponentsInChildren<Collider>())
@@ -168,7 +167,7 @@ public class CoinThrow : MonoBehaviour
 
                 // Sin restricciones por Climbing,
                 // Mantling o la superficie actual.
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (mouse.rightButton.wasPressedThisFrame)
                     StartAiming();
                 else if (keyboard.spaceKey.wasPressedThisFrame)
                     PlaceCoin();
@@ -179,14 +178,16 @@ public class CoinThrow : MonoBehaviour
 
                 UpdateAiming(mouse);
 
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (mouse.rightButton.wasReleasedThisFrame)
+                    CancelAiming();
+                else if (mouse.leftButton.wasPressedThisFrame)
                     ThrowCoin();
 
                 break;
 
             case ToolState.Away:
 
-                TryPickUp();
+                TryPickUp(keyboard);
                 break;
         }
     }
@@ -217,6 +218,7 @@ public class CoinThrow : MonoBehaviour
     {
         toolState = ToolState.Aiming;
         aimAngle = 0f;
+        baseFacing = facing;
 
         // Detener temporalmente al jugador.
         player.enabled = false;
@@ -249,19 +251,42 @@ public class CoinThrow : MonoBehaviour
 
     void UpdateAiming(Mouse mouse)
     {
-        float verticalInput = 0f;
+        Camera cam = Camera.main;
 
-        if (mouse != null)
-            verticalInput = mouse.delta.y.ReadValue();
+        if (cam == null || mouse == null)
+        {
+            DrawAimLine();
+            return;
+        }
 
-        aimAngle +=
-            verticalInput * aimSpeed * Time.deltaTime;
+        // Rayo del raton sobre el plano vertical que pasa
+        // por la mano (el movimiento del jugador esta fijo en X).
+        Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+        Plane aimPlane = new Plane(Vector3.right, handPoint.position);
 
-        aimAngle = Mathf.Clamp(
-            aimAngle,
-            minAngle,
-            maxAngle
-        );
+        if (aimPlane.Raycast(ray, out float distance))
+        {
+            Vector3 toMouse = ray.GetPoint(distance) - handPoint.position;
+            toMouse.x = 0f;
+
+            if (toMouse.sqrMagnitude > 0.0001f)
+            {
+                baseFacing = toMouse.z >= 0f ? 1f : -1f;
+
+                float elevation = Mathf.Atan2(
+                    toMouse.y,
+                    Mathf.Abs(toMouse.z)
+                ) * Mathf.Rad2Deg;
+
+                aimAngle = Mathf.Clamp(elevation, minAngle, maxAngle);
+
+                if (facing != baseFacing)
+                {
+                    facing = baseFacing;
+                    player.UpdateVisualRotation(facing);
+                }
+            }
+        }
 
         DrawAimLine();
     }
@@ -273,7 +298,7 @@ public class CoinThrow : MonoBehaviour
         return new Vector3(
             0f,
             Mathf.Sin(radians),
-            facing * Mathf.Cos(radians)
+            baseFacing * Mathf.Cos(radians)
         ).normalized;
     }
 
@@ -300,15 +325,14 @@ public class CoinThrow : MonoBehaviour
         ReleasePlayer();
 
         toolState = ToolState.Away;
-        pickupArmed = false;
 
-        bool rolling = aimAngle < minThrowAngle;
         Vector3 direction = GetAimDirection();
+        bool isParable = aimAngle > parableAngle;
 
         coin.SetParent(null, true);
         coin.position = handPoint.position;
 
-        coinScript.Launch(direction, rolling, facing);
+        coinScript.Launch(direction, facing, isParable, aimAngle, verticalBoostMinAngle);
 
         UpdateCoinVisibility();
 
@@ -333,7 +357,6 @@ public class CoinThrow : MonoBehaviour
         coinScript.PlaceOnGround(feetPosition);
 
         toolState = ToolState.Away;
-        pickupArmed = false;
 
         UpdateCoinVisibility();
 
@@ -345,20 +368,13 @@ public class CoinThrow : MonoBehaviour
     // RECOGIDA
     // ========================================
 
-    void TryPickUp()
+    void TryPickUp(Keyboard keyboard)
     {
         if (!isSelected)
             return;
 
-        if (!pickupArmed)
-        {
-            // Hasta que no te alejas una vez de la moneda, no se puede recoger
-            // (evita recogerla sola justo al lanzarla o posarla).
-            if (!coinScript.IsNearPlayer(transform.position, playerCollider, pickupDistance))
-                pickupArmed = true;
-
+        if (!keyboard.spaceKey.wasPressedThisFrame)
             return;
-        }
 
         if (!coinScript.TryPickUp(transform.position, playerCollider, pickupDistance))
             return;

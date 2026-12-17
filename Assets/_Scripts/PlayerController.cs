@@ -17,6 +17,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float maxSpeed = 5f;
     [SerializeField] private float timeToStop = 0.2f;
 
+    [Header("Visual")]
+    [SerializeField] private Transform visual;
+
     [Header("Escalada")]
     [SerializeField] private float climbSpeedNoCoin = 3f;
     [SerializeField] private float climbSpeedCoin = 2f;
@@ -118,6 +121,19 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.dKey.isPressed)
             input += 1f;
 
+        UpdateVisualRotation(input);
+    }
+
+    public void UpdateVisualRotation(float direction)
+    {
+        if (visual == null || direction == 0f)
+            return;
+
+        visual.localEulerAngles = new Vector3(
+            0f,
+            direction < 0f ? 180f : 0f,
+            0f
+        );
         if (Keyboard.current.wKey.isPressed)
             upInput = true;
     }
