@@ -3111,16 +3111,16 @@ MonoBehaviour:
   maxSpeed: 10
   timeToStop: 0.2
   visual: {fileID: 328357282}
-  climbSpeedNoCoin: 6
-  climbSpeedCoin: 4
+  climbSpeedNoCoin: 8
+  climbSpeedCoin: 7
   climbHeightNoCoin: 9
-  climbHeightCoin: 7
+  climbHeightCoin: 9
   climbableLayers:
     serializedVersion: 2
     m_Bits: 72
   detectionDistance: 0.1
   playerCollider: {fileID: 88330524}
-  mantleSpeed: 3
+  mantleSpeed: 10
   mantleDepth: 0.05
   ledgeClearance: 0.5
   maxStepHeight: 0.6
@@ -3137,7 +3137,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 454963781}
   serializedVersion: 5
-  m_Mass: 1
+  m_Mass: 3
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -9455,7 +9455,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &1556289358
 SpriteRenderer:
   serializedVersion: 3
@@ -11249,7 +11249,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 10
+  orthographic size: 15
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
