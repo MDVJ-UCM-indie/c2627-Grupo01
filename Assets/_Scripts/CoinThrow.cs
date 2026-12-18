@@ -187,7 +187,11 @@ public class CoinThrow : MonoBehaviour
 
             case ToolState.Away:
 
-                TryPickUp(keyboard);
+                if (keyboard.rKey.wasPressedThisFrame)
+                    RecallCoin();
+                else
+                    TryPickUp(keyboard);
+
                 break;
         }
     }
@@ -380,6 +384,20 @@ public class CoinThrow : MonoBehaviour
             return;
 
         PutCoinOnBack();
+    }
+
+    void RecallCoin()
+    {
+        if (!isSelected)
+            return;
+
+        coinScript.Recall();
+        coin.SetParent(null, true);
+
+        PutCoinOnBack();
+
+        if (debugCoin)
+            Debug.Log("COIN - Moneda recuperada con R.");
     }
 
     void PutCoinOnBack()

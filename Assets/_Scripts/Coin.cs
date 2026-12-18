@@ -444,6 +444,22 @@ public class Coin : MonoBehaviour
         }
     }
 
+    public void Recall()
+    {
+        if (depositedButton != null)
+        {
+            depositedButton.ReleaseCoin(this);
+            depositedButton = null;
+        }
+
+        // Detener cualquier movimiento (vuelo o rodado) al recogerla, sin importar donde este.
+        CurrentState = State.Landed;
+        velocity = Vector3.zero;
+
+        if (debugCoin)
+            Debug.Log("COIN - Moneda recuperada con R.");
+    }
+
     // ========================================
     // SUELO
     // ========================================
