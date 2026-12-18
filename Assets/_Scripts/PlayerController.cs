@@ -121,6 +121,9 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.dKey.isPressed)
             input += 1f;
 
+        if (Keyboard.current.wKey.isPressed)
+            upInput = true;
+
         UpdateVisualRotation(input);
     }
 
@@ -134,8 +137,6 @@ public class PlayerController : MonoBehaviour
             direction < 0f ? 180f : 0f,
             0f
         );
-        if (Keyboard.current.wKey.isPressed)
-            upInput = true;
     }
 
     void FixedUpdate()
@@ -492,6 +493,66 @@ public class PlayerController : MonoBehaviour
     // INICIO DE ESCALADA NORMAL
     // ========================================
 
+    void ResolveWallTop(
+        RaycastHit initialHit,
+        float direction,
+        out Collider topCollider,
+        out float wallTopY)
+    {
+        topCollider = initialHit.collider;
+        wallTopY = topCollider.bounds.max.y;
+
+        Bounds bounds = playerCollider.bounds;
+        Vector3 rayDirection = Vector3.forward * direction;
+        float rayDistance = Mathf.Max(
+            bounds.extents.z + detectionDistance,
+            Mathf.Abs(initialHit.point.z - bounds.center.z) + detectionDistance
+        );
+
+        const int maxSegments = 32;
+        float[] probeOffsets = { 0.02f, 0.06f };
+
+        for (int i = 0; i < maxSegments; i++)
+        {
+            bool foundAbove = false;
+
+            for (int j = 0; j < probeOffsets.Length; j++)
+            {
+                Vector3 origin = new Vector3(
+                    bounds.center.x,
+                    wallTopY + probeOffsets[j],
+                    bounds.center.z
+                );
+
+                if (!Physics.Raycast(
+                    origin,
+                    rayDirection,
+                    out RaycastHit nextHit,
+                    rayDistance,
+                    climbableLayers,
+                    QueryTriggerInteraction.Ignore))
+                {
+                    continue;
+                }
+
+                if (nextHit.collider == topCollider ||
+                    Mathf.Abs(nextHit.normal.y) >= 0.3f ||
+                    nextHit.collider.bounds.max.y <= wallTopY + 0.01f)
+                {
+                    continue;
+                }
+
+                topCollider = nextHit.collider;
+                wallTopY = topCollider.bounds.max.y;
+                foundAbove = true;
+                break;
+            }
+
+            if (!foundAbove)
+                break;
+        }
+    }
+
     void StartClimbing(RaycastHit hit)
     {
         state = State.Climbing;
@@ -517,8 +578,15 @@ public class PlayerController : MonoBehaviour
         float feetOffset =
             rb.position.y - playerCollider.bounds.min.y;
 
+        ResolveWallTop(
+            hit,
+            climbDirection,
+            out Collider topCollider,
+            out float wallTopY
+        );
+
         topY =
-            hit.collider.bounds.max.y +
+            wallTopY +
             feetOffset + ledgeClearance;
 
         // Los libros especiales pueden alcanzar
@@ -532,8 +600,8 @@ public class PlayerController : MonoBehaviour
         }
 
         float edgeZ = climbDirection > 0f
-            ? hit.collider.bounds.min.z
-            : hit.collider.bounds.max.z;
+            ? topCollider.bounds.min.z
+            : topCollider.bounds.max.z;
 
         targetZ = edgeZ + climbDirection *
             (playerCollider.bounds.extents.z + mantleDepth);
