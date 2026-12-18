@@ -9351,7 +9351,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   rollGroundCheckDistance: 0.2
-  maxRollDistance: 2
+  maxRollDistance: 50
   maxAirDistanceX: 6
   maxAirDistanceY: 9
   maxAirTime: 1.5
@@ -9455,7 +9455,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!212 &1556289358
 SpriteRenderer:
   serializedVersion: 3
