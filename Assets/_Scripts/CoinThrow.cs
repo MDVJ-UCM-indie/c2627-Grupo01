@@ -13,7 +13,7 @@ public class CoinThrow : MonoBehaviour
     [Header("Apuntado - UI")]
     [SerializeField] private float minAngle = -90f;
     [SerializeField] private float maxAngle = 75f;
-    [SerializeField] private float aimLineDistance = .25f;
+    [SerializeField] private float aimLineDistance = 1f;
     [SerializeField] private float lineWidth = 0.035f;
 
     [Header("Lanzamiento")]

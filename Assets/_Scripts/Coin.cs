@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class Coin : MonoBehaviour
 {
@@ -11,12 +12,15 @@ public class Coin : MonoBehaviour
     [SerializeField] private float maxRollDistance = 2f;
 
     [Header("Vuelo (parabolico)")]
-    [SerializeField] private float maxAirDistance = 2f;
+    [FormerlySerializedAs("maxAirDistance")]
+    [SerializeField] private float maxAirDistanceX = 2f;
+    [SerializeField] private float maxAirDistanceY = 9f;
     [SerializeField] private float maxAirTime = 1f;
 
     [Header("Colisiones")]
     [SerializeField] private float coinRadius = 0.08f;
     [SerializeField] private LayerMask hitLayers = ~0;
+    [SerializeField] private float bounceFactor = 0.5f;
 
     [Header("Depuracion")]
     [SerializeField] private bool debugCoin = true;
@@ -36,9 +40,19 @@ public class Coin : MonoBehaviour
     private float rollSpeed;
     private float currentRollSpeed;
 
-    private float launchSpeed;
-    private float gravity;
+    private float launchSpeedXY;
+    private float launchSpeedY;
+    private float gravityXY;
+    private float gravityY;
+    private float currentGravity;
     private Vector3 velocity;
+
+    private Vector3 flightOrigin;
+    private Vector3 flightVelocity0;
+    private float flightElapsed;
+
+    private Collider lastWallCollider;
+    private Vector3 lastWallNormal;
 
     private PressureButton depositedButton;
 
@@ -53,10 +67,17 @@ public class Coin : MonoBehaviour
 
         float time = Mathf.Max(0.0001f, maxAirTime);
 
-        launchSpeed = 2f * maxAirDistance / time;
-        gravity = 4f * maxAirDistance / (time * time);
+        // Calibrado con MRU (eje Z) + MRUA (eje Y) para que, a 45º,
+        // el tiro recorra maxAirDistanceX en maxAirTime segundos (subida+bajada).
+        gravityXY = 2f * maxAirDistanceX / (time * time);
+        launchSpeedXY = Mathf.Sqrt(2f) * maxAirDistanceX / time;
 
-        rollSpeed = maxAirDistance / time;
+        // A 90º, la subida dura maxAirTime/2 y alcanza maxAirDistanceY de altura:
+        // t_subida = v0/g = time/2  y  h_max = v0^2/(2g) = maxAirDistanceY.
+        gravityY = 8f * maxAirDistanceY / (time * time);
+        launchSpeedY = 4f * maxAirDistanceY / time;
+
+        rollSpeed = maxAirDistanceX / time;
     }
 
     // ========================================
@@ -69,11 +90,25 @@ public class Coin : MonoBehaviour
         wasParabola = isParabola;
 
         CurrentState = State.Flying;
-        velocity = direction * launchSpeed;
 
-        // Solo si el angulo de tiro supera el umbral (cerca de vertical) se triplica la altura.
-        if (Mathf.Abs(elevationAngle) >= verticalBoostMinAngle)
-            velocity.y *= 1.7320508f; // sqrt(3): altura x3.
+        // Cerca de la vertical (>= verticalBoostMinAngle) se usan la velocidad
+        // y la gravedad calibradas con maxAirDistanceY; si no, las de maxAirDistanceX.
+        bool isVertical = Mathf.Abs(elevationAngle) >= verticalBoostMinAngle;
+
+        currentGravity = isVertical ? gravityY : gravityXY;
+        velocity = direction * (isVertical ? launchSpeedY : launchSpeedXY);
+
+        flightOrigin = transform.position;
+        flightVelocity0 = velocity;
+        flightElapsed = 0f;
+
+        lastWallCollider = null;
+
+        if (debugCoin)
+            Debug.Log("COIN - Lanzado. angulo=" + elevationAngle.ToString("F1") +
+                " vertical=" + isVertical +
+                " v0=" + velocity.ToString("F2") +
+                " gravedad=" + currentGravity.ToString("F2"));
     }
 
     void Update()
@@ -92,10 +127,20 @@ public class Coin : MonoBehaviour
 
     void StepFlying()
     {
-        velocity += Vector3.down * gravity * Time.deltaTime;
+        flightElapsed += Time.deltaTime;
+
+        Vector3 accel = Vector3.down * currentGravity;
+
+        // v = v0 + a*t
+        velocity = flightVelocity0 + accel * flightElapsed;
+
+        // xf = x0 + v0*t + 1/2*a*t^2 (posicion exacta, no acumulada frame a frame).
+        Vector3 targetPosition = flightOrigin
+            + flightVelocity0 * flightElapsed
+            + 0.5f * accel * (flightElapsed * flightElapsed);
 
         Vector3 origin = transform.position;
-        Vector3 displacement = velocity * Time.deltaTime;
+        Vector3 displacement = targetPosition - origin;
         float distance = displacement.magnitude;
 
         if (distance <= 0f)
@@ -114,12 +159,31 @@ public class Coin : MonoBehaviour
                 return;
             }
 
-            // Pared u obstaculo lateral: seguir cayendo en vertical, pegada al objeto con el que ha chocado.
-            velocity = new Vector3(0f, velocity.y, 0f);
+            // Pared u obstaculo lateral: rebota en horizontal (la vertical sigue igual, sin tocarla).
+            // Se aplana la normal a X/Z para no heredar una normal de esquina rara con componente
+            // vertical grande, que es lo que mandaba la moneda muy lejos con Reflect en 3D.
+            Vector3 wallNormalXZ = new Vector3(hit.normal.x, 0f, hit.normal.z);
+
+            if (wallNormalXZ.sqrMagnitude < 0.0001f)
+                wallNormalXZ = new Vector3(-direction.x, 0f, -direction.z);
+
+            wallNormalXZ.Normalize();
+
+            Vector3 horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+            Vector3 bouncedHorizontal = Vector3.Reflect(horizontalVelocity, wallNormalXZ) * bounceFactor;
+
+            velocity = new Vector3(bouncedHorizontal.x, velocity.y, bouncedHorizontal.z);
+
+            flightOrigin = transform.position;
+            flightVelocity0 = velocity;
+            flightElapsed = 0f;
+
+            lastWallCollider = hit.collider;
+            lastWallNormal = hit.normal;
             return;
         }
 
-        transform.position += displacement;
+        transform.position = targetPosition;
     }
 
     void StepRolling()
@@ -172,6 +236,12 @@ public class Coin : MonoBehaviour
     {
         CurrentState = State.Flying;
         velocity = rollDirection * currentRollSpeed;
+
+        flightOrigin = transform.position;
+        flightVelocity0 = velocity;
+        flightElapsed = 0f;
+
+        lastWallCollider = null;
         GroundCollider = null;
 
         if (debugCoin)
@@ -224,8 +294,14 @@ public class Coin : MonoBehaviour
             }
             else
             {
-                // Ignorar solapamientos iniciales con colliders solidos.
-                if (hit.distance <= 0.0001f)
+                // Ignorar solapamientos iniciales, pero solo contra la misma cara de pared
+                // de la que venimos (para no quedarnos enganchados en ella). Un contacto
+                // nuevo contra otra cara del mismo collider (p.ej. la de arriba tras rozar
+                // un lateral fino) SI debe registrarse aunque la distancia sea casi 0.
+                bool sameWallFace = col == lastWallCollider &&
+                    Vector3.Dot(hit.normal, lastWallNormal) > 0.99f;
+
+                if (hit.distance <= 0.0001f && sameWallFace)
                     continue;
             }
 
@@ -292,7 +368,9 @@ public class Coin : MonoBehaviour
         // Cambiar rollspeed cuando cae la moneda
         currentRollSpeed = wasParabola ? horizontalVelocity.magnitude : rollSpeed;
 
-        transform.position = new Vector3(hit.point.x, hit.point.y + coinRadius, hit.point.z);
+        // Mantiene la X/Z donde ya estaba (puesta por el barrido justo antes de llamar aqui)
+        // y solo ajusta la altura; usar hit.point.x/z puede saltar a otro sitio en bordes finos.
+        transform.position = new Vector3(transform.position.x, hit.point.y + coinRadius, transform.position.z);
 
         if (debugCoin)
             Debug.Log("COIN - Contacto con el suelo, empieza a rodar.");
