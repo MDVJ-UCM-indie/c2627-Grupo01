@@ -5,7 +5,7 @@ public class _TEMP_WinDemo : MonoBehaviour
 {
     [SerializeField] string win_demo_scene = "";
     private void OnTriggerEnter(Collider other) {
-        if (other.GetComponent<PlayerController>() != null) {
+        if (other.tag == "Player") {
             SceneManager.LoadScene(win_demo_scene);
         }
     }
