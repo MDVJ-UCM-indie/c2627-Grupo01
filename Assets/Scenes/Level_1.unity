@@ -1130,7 +1130,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!65 &205416309
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3092,7 +3092,7 @@ MonoBehaviour:
   aimLineDistance: 5
   lineWidth: 0.25
   parableAngle: 20
-  verticalBoostMinAngle: 80
+  verticalBoostMinAngle: 60
   pickupDistance: 0.15
   debugCoin: 1
 --- !u!114 &454963785
@@ -4559,7 +4559,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!65 &703788489
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5498,7 +5498,7 @@ Transform:
   m_GameObject: {fileID: 819404290}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -3.5, y: 0, z: -1.94}
+  m_LocalPosition: {x: -3.5, y: 0, z: -0.11}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -9354,11 +9354,12 @@ MonoBehaviour:
   maxRollDistance: 2
   maxAirDistanceX: 6
   maxAirDistanceY: 9
-  maxAirTime: 2.5
-  coinRadius: 1
+  maxAirTime: 1.5
+  coinRadius: 0.8
   hitLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  bounceFactor: 0.5
   debugCoin: 1
 --- !u!135 &1528704129
 SphereCollider:
