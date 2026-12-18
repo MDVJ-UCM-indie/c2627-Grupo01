@@ -850,7 +850,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6097973028461485874, guid: 5ef8c91f020befb4aaffdd7146ac198e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 30.5
+      value: 32.53
       objectReference: {fileID: 0}
     - target: {fileID: 6097973028461485874, guid: 5ef8c91f020befb4aaffdd7146ac198e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -9455,7 +9455,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!212 &1556289358
 SpriteRenderer:
   serializedVersion: 3
@@ -10475,7 +10475,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3460916333123606063, guid: 0b660f68efad24e4486a716f46c13391, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 32
+      value: 34.03
       objectReference: {fileID: 0}
     - target: {fileID: 3460916333123606063, guid: 0b660f68efad24e4486a716f46c13391, type: 3}
       propertyPath: m_LocalPosition.z
@@ -11274,7 +11274,7 @@ Transform:
   m_GameObject: {fileID: 1780978810}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 11.250004, y: 4.5, z: -0.34999275}
+  m_LocalPosition: {x: 11.250004, y: 4.51, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
